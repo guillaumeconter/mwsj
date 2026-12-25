@@ -11,14 +11,12 @@ import re
 import shutil
 import socket
 import ssl
-import struct
 import subprocess
 import sys
 import threading
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
-import zlib
 from concurrent.futures import ThreadPoolExecutor
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -386,32 +384,6 @@ def fiche(link):
         return saved[link]
 
 
-def icon(size=180):
-    """Icône de l'écran d'accueil : « MWSJ » en blanc sur rouge, sans dépendance."""
-    letters = {
-        "M": ("10001", "11011", "10101", "10001", "10001", "10001", "10001"),
-        "W": ("10001", "10001", "10001", "10001", "10101", "11011", "10001"),
-        "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
-        "J": ("00111", "00010", "00010", "00010", "00010", "10010", "01100"),
-    }
-    scale, red, white = 6, b"\xb3\x26\x1e", b"\xff\xff\xff"
-    left, top = (size - 23 * scale) // 2, (size - 7 * scale) // 2
-    rows = b""
-    for y in range(size):
-        rows += b"\x00"
-        for x in range(size):
-            column, row = (x - left) // scale, (y - top) // scale
-            on = (0 <= row < 7 and 0 <= column < 23 and column % 6 < 5
-                  and letters["MWSJ"[column // 6]][row][column % 6] == "1")
-            rows += white if on else red
-
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
-
-
 class Handler(BaseHTTPRequestHandler):
     def reply(self, body, kind="application/json; charset=utf-8", status=200):
         if not isinstance(body, bytes):
@@ -430,7 +402,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/sw.js":
             self.reply((HERE / "sw.js").read_bytes(), "text/javascript; charset=utf-8")
         elif path == "/icon.png":
-            self.reply(icon(), "image/png")
+            self.reply((HERE / "icon.png").read_bytes(), "image/png")
         elif path == "/news.json":
             self.reply(edition())
         else:
@@ -458,9 +430,8 @@ def export(folder):
         sys.exit("Trop peu d'articles reçus : la version en ligne précédente est conservée.")
     news["ai"] = False  # pas de clé d'API sur un site public
     folder.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "sw.js"):
+    for name in ("index.html", "sw.js", "icon.png"):
         shutil.copy(HERE / name, folder / name)
-    (folder / "icon.png").write_bytes(icon())
     (folder / "news.json").write_text(json.dumps(news, ensure_ascii=False), encoding="utf-8")
     print(f"{len(news['cards'])} articles exportés, dont {len(news['daily'])} dans la revue du jour.")
 
