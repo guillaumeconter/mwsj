@@ -356,7 +356,7 @@ function render(open = 0) {
   tabs.replaceChildren(...lists.map((l, i) => el("button", {role:"tab", onclick: () => i === current ? toTop() : openTab(i)}, l.title)));
   pager.replaceChildren(...lists.map(l => el("div", {class:"feed", role:"tabpanel", "aria-label":l.title}, l.cards.map(story), closing(l))));
   [...pager.children].forEach((column, i) => {
-    column.addEventListener("scroll", () => { if (i === current) settle(); }, {passive:true});
+    column.addEventListener("scroll", () => { if (i === current && !column.moving) settle(); }, {passive:true});
     swipeable(column);
     if (lists[i].start) column.scrollTop = lists[i].start * column.clientHeight;
   });
@@ -366,54 +366,78 @@ function render(open = 0) {
   select();
 }
 const place = column => Math.round(column.scrollTop / (column.clientHeight || 1));
-// Balayage vertical géré ici : la carte suit le doigt, et un petit geste suffit pour passer à la suivante.
-// (Le défilement du navigateur ramenait la carte en place quand le geste était doux.)
+// Balayage vertical géré ici : la carte suit le doigt, puis continue à la vitesse où il l'a lâchée.
+const SWIPE = {
+  reach: .17,   // part de l'écran à parcourir, élan compris, pour changer de carte (plus petit = plus sensible)
+  momentum: 240, // poids de l'élan, en millisecondes
+  spring: 16,   // rapidité de l'arrivée (plus grand = plus sec)
+};
 function swipeable(column) {
-  let start = null, vertical = false, trail = [], target = null, frame = 0;
-  const glide = to => {
-    const from = column.scrollTop, distance = to * column.clientHeight - from, began = performance.now();
-    const time = calm() === "auto" ? 1 : Math.max(160, Math.min(320, Math.abs(distance) * .6));
-    target = to; column.style.scrollSnapType = "none";
-    const step = now => {
-      const t = Math.min(1, Math.max(0, (now - began) / time));
-      column.scrollTop = from + distance * (1 - (1 - t) ** 3);
-      if (t < 1) frame = requestAnimationFrame(step);
-      else { column.style.scrollSnapType = ""; target = null; }
-    };
-    cancelAnimationFrame(frame); frame = requestAnimationFrame(step);
+  let start = null, vertical = false, trail = [], target = null, frame = 0, pos = 0;
+  const last = () => column.children.length - 1;
+  const move = to => {
+    pos = to;
+    const inside = Math.max(0, Math.min(last() * column.clientHeight, to)), whole = Math.round(inside);
+    column.scrollTop = whole;
+    // Le reste passe par un décalage fin : mouvement sans à-coups, et résistance aux deux bouts de la liste.
+    const shift = whole - inside + (inside - to) * .3;
+    column.style.transform = Math.abs(shift) > .01 ? `translateY(${shift}px)` : "";
   };
+  const hold = () => { column.moving = true; column.style.scrollSnapType = "none"; };
+  const rest = () => {
+    move(target * column.clientHeight); target = null;
+    column.moving = false; column.style.scrollSnapType = ""; settle();
+  };
+  const glide = (to, speed) => { // ressort amorti, sans rebond ; speed en px/ms
+    const goal = to * column.clientHeight, gap = pos - goal, k = SWIPE.spring / 1000, began = performance.now();
+    target = to;
+    if (calm() === "auto") return rest();
+    const limit = k * Math.abs(gap), push = Math.max(-limit, Math.min(limit, speed)) + k * gap;
+    const step = now => {
+      const t = Math.max(0, now - began), left = (gap + push * t) * Math.exp(-k * t);
+      if (Math.abs(left) < .4 && t > 60) return rest();
+      move(goal + left); frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  };
+  column.finish = () => { if (target !== null) { cancelAnimationFrame(frame); rest(); } };
   column.addEventListener("touchstart", e => {
     if (e.touches.length > 1) return;
     const {clientX:x, clientY:y} = e.touches[0];
     cancelAnimationFrame(frame);
+    // Presque arrivée : on la pose, pour qu'un toucher sur un bouton soit pris tout de suite.
+    if (target !== null && Math.abs(pos - target * column.clientHeight) < 12) rest();
     // Un nouveau geste pendant le glissement repart de la carte visée : on peut enchaîner vite.
-    start = {x, y, top:column.scrollTop, page: target ?? place(column)};
-    vertical = target !== null; trail = [[e.timeStamp, y]];
+    vertical = target !== null;
+    if (!vertical) pos = column.scrollTop; else warm(current, 3);
+    start = {x, y, top:pos, page: target ?? place(column)}; trail = [[e.timeStamp, y]];
   }, {passive:true});
   column.addEventListener("touchmove", e => {
     if (!start || e.touches.length > 1) return;
     const {clientX:x, clientY:y} = e.touches[0], dx = x - start.x, dy = y - start.y;
     if (!vertical) {
       if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(dx)) return;
-      vertical = true; column.style.scrollSnapType = "none";
+      vertical = true; hold(); start.y = y; // on part d'ici : la carte ne saute pas
     }
     if (e.cancelable) e.preventDefault();
-    column.scrollTop = start.top - dy;
-    trail.push([e.timeStamp, y]); trail = trail.filter((p, i) => i >= trail.length - 2 || e.timeStamp - p[0] < 100);
+    move(start.top + start.y - y);
+    trail.push([e.timeStamp, y]); trail = trail.filter((p, i) => i >= trail.length - 2 || e.timeStamp - p[0] < 80);
   }, {passive:false});
   const release = e => {
     if (!start || e.touches.length) return;
     if (vertical) {
       const [t0, y0] = trail[0], [t1, y1] = trail[trail.length - 1];
-      const speed = t1 > t0 ? (y0 - y1) / (t1 - t0) : 0, moved = start.y - y1; // vers le haut : positif
-      const go = Math.abs(speed) > .25 && speed * moved > 0 && Math.abs(moved) > 12 || Math.abs(moved) > column.clientHeight * .14 && speed * moved >= 0;
-      glide(Math.max(0, Math.min(column.children.length - 1, start.page + (go ? Math.sign(moved) : 0))));
+      // Doigt immobile avant d'être levé : plus d'élan.
+      const speed = t1 > t0 && e.timeStamp - t1 < 90 ? (y0 - y1) / (t1 - t0) : 0;
+      const moved = start.y - y1, projected = moved + speed * SWIPE.momentum;
+      const go = moved * projected > 0 && Math.abs(projected) > column.clientHeight * SWIPE.reach;
+      glide(Math.max(0, Math.min(last(), start.page + (go ? Math.sign(moved) : 0))), speed);
     }
     start = null; vertical = false;
   };
   column.addEventListener("touchend", release); column.addEventListener("touchcancel", release);
 }
-function toTop() { pager.children[current].scrollTo({top:0, behavior:calm()}); }
+function toTop() { pager.children[current].finish(); pager.children[current].scrollTo({top:0, behavior:calm()}); }
 function openTab(i) { // un onglet voisin glisse, un onglet lointain s'ouvre directement
   closeAll();
   const near = Math.abs(i - current) === 1;
