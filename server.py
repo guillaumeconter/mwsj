@@ -7,6 +7,8 @@
 import html
 import importlib.util
 import json
+import math
+import os
 import re
 import shutil
 import socket
@@ -15,6 +17,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -56,6 +59,10 @@ FEEDS = [
 # Nombre de cartes par rubrique dans la revue du jour, et âge maximum en jours.
 QUOTAS = {"Deals": 10, "Private equity": 3, "Macro": 4, "TS et audit": 1, "France": 2}
 MAX_AGE = {"Deals": 10, "Private equity": 20, "Macro": 5, "TS et audit": 30, "France": 3}
+# « Cette semaine » : les 7 derniers jours glissants, avec un maximum de cartes par rubrique.
+WEEK = 7
+WEEK_QUOTAS = {"Deals": 8, "Private equity": 2, "Macro": 4, "TS et audit": 1, "France": 2}
+ARCHIVE_DAYS = 10  # les flux oublient vite : on garde nous-mêmes les articles plus longtemps
 SUBSCRIBED = ("Financial Times", "Le Monde")
 
 DEAL = re.compile(
@@ -141,8 +148,10 @@ def image_of(item):
         size = int(el.get("width")) if (el.get("width") or "").isdigit() else 0
         if size > width:
             best, width = web_url(el.get("url")), size
-    # La BBC annonce une vignette de 240 px ; la même image existe en 800 px.
-    return re.sub(r"(ichef\.bbci\.co\.uk/ace/standard)/\d+/", r"\1/800/", best)
+    # Les flux annoncent de petites vignettes (ou d'énormes images) : on demande une taille adaptée au téléphone.
+    best = re.sub(r"(ichef\.bbci\.co\.uk/ace/standard)/\d+/", r"\1/1024/", best)
+    best = re.sub(r"(img\.lemde\.fr/.+)/644/322/", r"\1/1280/640/", best)
+    return re.sub(r"(i\.f1g\.fr/media/cms)/3000x\d+_crop/", r"\1/1200x800_crop/", best)
 
 
 def timestamp(value):
@@ -241,6 +250,16 @@ def group(articles):
     return stories
 
 
+def size(amount):
+    """Taille d'une opération, de 0 (inconnue) à 3 (10 milliards et plus)."""
+    number = re.search(r"\d+(?:[.,]\d+)?", amount)
+    if not number:
+        return 0
+    unit = 1e6 if "tn" in amount else 1000 if re.search(r"bn|billion|milliard", amount, re.I) else 1
+    millions = float(number.group(0).replace(",", ".")) * unit
+    return max(0, min(3, math.log10(max(millions, 1)) - 1))
+
+
 def card(story):
     newest = story[0]["date"]
     # Une carte s'ouvre de préférence sur un journal auquel l'utilisateur est abonné.
@@ -263,15 +282,31 @@ def card(story):
     score = -age * (0.25 if lead["topic"] == "Private equity" else 0.7)
     score += 3 * bool(core.search(lead["title"])) or 2 * (lead["topic"] != "Private equity" and bool(core.search(lead["summary"])))
     score += 1.5 * bool(amount) + min(len(story) - 1, 3) + (lead["source"] in SUBSCRIBED) + 0.5 * bool(photo)
-    return score, result
+    # Importance sur la semaine : l'âge ne compte plus, la taille du deal compte.
+    weight = score + age * (0.25 if lead["topic"] == "Private equity" else 0.7)
+    if amount and lead["topic"] in ("Deals", "Private equity"):
+        weight += size(amount.group(0))
+    return {"score": score, "weight": weight, "newest": newest, "card": result}
 
 
-def edition():
-    """Toutes les cartes utiles, et les liens des 20 retenues pour la revue du jour."""
+def weekly(scored, now):
+    """Les infos les plus importantes des 7 derniers jours, de la plus à la moins importante."""
+    left, chosen = dict(WEEK_QUOTAS), []
+    for s in sorted(scored, key=lambda s: -s["weight"]):
+        if now - s["newest"] < WEEK * 86400 and left[s["card"]["topic"]]:
+            left[s["card"]["topic"]] -= 1
+            chosen.append(s["card"]["link"])
+    return chosen
+
+
+def edition(archive=()):
+    """Toutes les cartes utiles, et les liens de celles retenues pour la revue du jour et la semaine.
+
+    `archive` : articles des jours précédents, que les flux ne contiennent peut-être plus."""
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(fetch, FEEDS))
     seen, kept = set(), []
-    for article in (a for r in results for a in r):
+    for article in [a for r in results for a in r] + list(archive):
         key = article["link"].split("?")[0]
         topic = classify(article)
         if topic and key not in seen and article["title"].lower() not in seen:
@@ -281,9 +316,9 @@ def edition():
             kept.append(article)
     kept.sort(key=lambda a: -a["date"])
     now = time.time()
-    scored = [card(s) for s in group(kept) if now - s[0]["date"] < MAX_AGE[s[0]["topic"]] * 86400]
-    scored.sort(key=lambda pair: -pair[0])
-    cards = [c for _, c in scored]
+    scored = [card(s) for s in group(kept) if now - s[0]["date"] < max(MAX_AGE[s[0]["topic"]], WEEK) * 86400]
+    scored.sort(key=lambda s: -s["score"])
+    cards = [s["card"] for s in scored if now - s["newest"] < MAX_AGE[s["card"]["topic"]] * 86400]
 
     queues = {t: [c for c in cards if c["topic"] == t][:n] for t, n in QUOTAS.items()}
     missing = sum(QUOTAS.values()) - sum(map(len, queues.values()))
@@ -295,7 +330,33 @@ def edition():
     daily = []
     while deals or rest:
         daily += [q.pop(0) for q in (deals, rest) if q]
-    return {"daily": [c["link"] for c in daily], "cards": cards, "time": now, "ai": AI_READY}
+    news = {"daily": [c["link"] for c in daily], "week": weekly(scored, now),
+            "cards": [s["card"] for s in scored], "time": now, "ai": AI_READY}
+    recent = [{k: v for k, v in a.items() if k != "_names"} for a in kept if now - a["date"] < ARCHIVE_DAYS * 86400]
+    return news, recent
+
+
+def saved_articles(folder):
+    """L'archive de la publication précédente : sur GitHub, relue sur le site ; sinon, dans le dossier."""
+    repository = os.environ.get("GITHUB_REPOSITORY")
+    if not repository:
+        path = folder / "archive.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    owner, name = repository.split("/")
+    url = f"https://{owner}.github.io/{name}/archive.json?t={int(time.time())}"
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=15, context=_ssl) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            if error.code == 404:  # toute première publication
+                return []
+            print("Archive illisible :", error)
+        except (OSError, ValueError) as error:
+            print("Archive illisible :", error)
+        time.sleep(3)
+    # Publier sans elle effacerait la semaine : on garde la version en ligne, prochain essai dans une heure.
+    sys.exit("Archive de la semaine injoignable : la version en ligne précédente est conservée.")
 
 
 AI_READY = importlib.util.find_spec("anthropic") is not None
@@ -376,7 +437,7 @@ def fiche(link):
     with _lock:
         saved = json.loads(FICHES.read_text()) if FICHES.exists() else {}
         if link not in saved:
-            article = next((c for c in edition()["cards"] if c["link"] == link), None)
+            article = next((c for c in edition()[0]["cards"] if c["link"] == link), None)
             if not article:
                 raise FicheError("Cet article n'est plus dans les flux, je ne peux plus faire sa fiche.")
             saved[link] = make_fiche(article)
@@ -404,7 +465,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/icon.png":
             self.reply((HERE / "icon.png").read_bytes(), "image/png")
         elif path == "/news.json":
-            self.reply(edition())
+            self.reply(edition()[0])
         else:
             self.reply({"error": "Page introuvable"}, status=404)
 
@@ -425,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def export(folder):
     """Version en ligne : des fichiers fixes, refaits toutes les heures par GitHub."""
-    news = edition()
+    news, recent = edition(saved_articles(folder))
     if len(news["daily"]) < 5:
         sys.exit("Trop peu d'articles reçus : la version en ligne précédente est conservée.")
     news["ai"] = False  # pas de clé d'API sur un site public
@@ -433,7 +494,9 @@ def export(folder):
     for name in ("index.html", "sw.js", "icon.png"):
         shutil.copy(HERE / name, folder / name)
     (folder / "news.json").write_text(json.dumps(news, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(news['cards'])} articles exportés, dont {len(news['daily'])} dans la revue du jour.")
+    (folder / "archive.json").write_text(json.dumps(recent, ensure_ascii=False), encoding="utf-8")
+    print(f"{len(news['cards'])} articles exportés, dont {len(news['daily'])} dans la revue du jour "
+          f"et {len(news['week'])} dans la semaine. Archive : {len(recent)} articles.")
 
 
 if __name__ == "__main__":

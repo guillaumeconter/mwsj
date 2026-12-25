@@ -6,7 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MWSJ">
-<meta name="theme-color" content="#e9eaec">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icon.png?v=2">
 <link rel="icon" href="icon.png?v=2">
@@ -20,88 +21,92 @@
   --title:"Frank Ruhl Libre","Iowan Old Style",Palatino,Georgia,serif;
   --mast:Marcellus,"Iowan Old Style",Palatino,Georgia,serif;
   --sans:Lato,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  --side:20px; --bar:48px;
+  --side:20px; --head:calc(env(safe-area-inset-top) + 92px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
-#app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;position:relative}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:var(--sans);-webkit-text-size-adjust:100%}
+#app{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden}
 button,a{font:inherit;color:inherit;background:none;border:0;text-decoration:none;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
-/* Barre du haut. Le filet se remplit en rouge au fil de la lecture. */
-.bar{flex:none;display:grid;grid-template-columns:96px 1fr 96px;align-items:center;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) calc(var(--side) - 10px) 0;position:relative}
-.bar::before,.bar::after{content:"";position:absolute;left:var(--side);right:var(--side);bottom:0;height:1px;background:var(--rule)}
-.bar::after{height:2px;background:var(--red);transform:scaleX(var(--read,0));transform-origin:left;transition:transform .3s}
-.bar button{height:44px;min-width:44px;display:grid;place-items:center}
-#menuButton{justify-self:start}
-.bar .right{display:flex;justify-content:flex-end}
-.bar .name{font-family:var(--mast);font-size:21px;color:var(--red);letter-spacing:.03em;justify-self:center;opacity:0;transition:opacity .2s}
-.scrolled .bar .name{opacity:1}
+/* Bandeau posé sur l'image : nom, recherche, articles gardés, onglets */
+.bar{position:absolute;inset:0 0 auto;z-index:2;padding:env(safe-area-inset-top) 0 22px;background:linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,.5) 62%,transparent);pointer-events:none}
+.bar>*{pointer-events:auto}
+.row{display:flex;align-items:center;height:46px;padding:0 8px 0 var(--side)}
+.row button{height:44px;min-width:44px;display:grid;place-items:center}
+.row .name{font-family:var(--mast);font-size:25px;letter-spacing:.03em;margin-right:auto}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 calc(var(--side) - 10px)}
+.tabs::-webkit-scrollbar,.pager::-webkit-scrollbar,.feed::-webkit-scrollbar{display:none}
+.tabs button{flex:none;height:44px;padding:0 10px;font-size:16px;font-weight:700;color:#d6d8da;position:relative;white-space:nowrap}
+.tabs [aria-selected=true]{color:#fff}
+.tabs [aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:6px;height:3px;background:var(--red)}
 
-main{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
-main::-webkit-scrollbar{display:none}
-.page{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;padding:0 var(--side) calc(env(safe-area-inset-bottom) + 6px);overflow:hidden;position:relative}
-.line{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--quiet);padding:14px 0 10px}
-.line b{color:var(--ink)}
-h2,h3{font-family:var(--title);font-weight:500;letter-spacing:-.005em;text-wrap:pretty}
-.photo{width:100%;object-fit:cover;display:block;background:#d5d7da}
-
-/* La une */
-.cover .mast{font-family:var(--mast);font-weight:400;font-size:58px;line-height:1;letter-spacing:.02em;color:var(--red);text-align:center;padding:20px 0 16px;border-bottom:1px solid var(--rule)}
-.cover .lead{flex:1;min-height:0;display:flex;flex-direction:column}
-.cover .lead .photo{flex:1;min-height:0}
-.cover .lead h2{font-size:29px;line-height:1.1;padding:12px 0 16px}
-.duo{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule)}
-.duo button{padding:0 0 10px;min-width:0;display:block;align-self:start}
-.duo button:first-child{padding-right:12px;border-right:1px solid var(--rule);align-self:stretch}
-.duo button:last-child{padding-left:12px}
-.duo .line{padding:10px 0 7px}
-.duo .photo,.duo .sum{height:84px}
-.duo h3{font-size:17px;line-height:1.16;margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-
-/* Sans photo, le montant du deal prend la place de l'image. */
-.sum{display:flex;align-items:flex-end;background:var(--ink);color:var(--paper);font-family:var(--title);font-weight:400;line-height:.86;letter-spacing:-.03em;padding:10px 12px;font-size:36px;overflow:hidden}
+/* On glisse de côté pour changer d'onglet, vers le haut pour l'info suivante. */
+.pager{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.feed{flex:none;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none}
+.page{height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;position:relative;background:#000;touch-action:pan-x}
+h2,h3{font-family:var(--title);font-weight:500;letter-spacing:-.005em}
 
 /* Une info par écran */
-.story .photo{flex:0 1 38%;min-height:90px}
-.story .sum{flex:0 1 32%;min-height:120px;padding:16px;font-size:clamp(44px,21vw,104px)}
-.story .sum.long{font-size:clamp(30px,11vw,54px);line-height:1}
-.story .sum{flex-direction:column;align-items:flex-start;justify-content:space-between}
-.sum small{font-family:var(--sans);font-size:13px;line-height:1.3;letter-spacing:0;color:#b9bcc0}
-.duo .sum small{display:none}
-.note{flex:none;width:100%;border-top:1px solid var(--rule);padding:14px 0 16px;display:block}
-.note small{display:block;font-size:13px;color:var(--quiet);margin-bottom:3px}
-.note b{display:block;font-family:var(--title);font-weight:500;font-size:20px;line-height:1.2}
-.note span{display:block;font-size:15px;line-height:1.45;color:var(--text);margin-top:6px}
-.story .photo~.note{display:none}
-.credit{font-size:11px;color:var(--quiet);padding-top:5px;text-align:right}
-.story{touch-action:pan-y;-webkit-user-select:none;user-select:none}
-.story .copy{flex:1 0 auto;padding-top:16px}
-.story h2{font-size:30px;line-height:1.1}
-.story.bare h2{font-size:42px;line-height:1.04;padding-top:4px}
-.story .copy p{font-size:16px;line-height:1.5;color:var(--text);margin-top:12px;max-width:34em}
-.story.bare .copy p{font-size:18px;margin-top:18px}
-.story.lengthy h2{font-size:25px}
-.story.bare.lengthy h2{font-size:34px}
-.also{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;border-top:1px solid var(--rule);font-size:14px;color:var(--text)}
-.also b{color:var(--ink)}
-.acts{flex:none;display:flex;align-items:center;border-top:1px solid var(--rule);height:58px}
-.acts button{height:48px;min-width:46px;display:grid;place-items:center}
-.acts button:first-child{margin-left:-11px}
-.acts .word{font-size:15px;font-weight:700;padding:0 10px}
-.acts [aria-pressed=true]{color:var(--red)}
-.acts [aria-pressed=true] svg{fill:currentColor}
-.acts .read{margin-left:auto;display:flex;align-items:center;gap:12px;height:48px;font-size:15px;font-weight:700}
-.pop{position:absolute;left:50%;top:42%;width:110px;margin:-55px;color:var(--red);pointer-events:none;animation:pop .7s ease-out forwards}
+.story{-webkit-user-select:none;user-select:none}
+.media{position:absolute;inset:0 0 auto;height:68%;overflow:hidden;background:#17181a}
+.media::after{content:"";position:absolute;inset:auto 0 0;height:32%;background:linear-gradient(transparent,#000)}
+.photo{width:100%;height:100%;object-fit:cover;display:block}
+.art .photo{position:absolute;inset:0;opacity:0;transition:opacity .35s}
+.art .photo.in{opacity:1}
+.on .photo{animation:near 14s ease-out forwards}
+@keyframes near{to{transform:scale(1.1)}}
+.body{position:absolute;inset:auto 0 0;padding:96px var(--side) calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,rgba(0,0,0,.72) 92px,#000 58%)}
+.split{display:flex;align-items:flex-end;gap:14px}
+.copy{flex:1;min-width:0}
+.line{font-size:14px;color:#d6d8da;margin-bottom:8px}
+.line b{color:#fff}
+.story h2{font-size:29px;line-height:1.1}
+.story.lengthy h2{font-size:24px;line-height:1.14}
+.copy p{font-size:16px;line-height:1.45;color:#dcdee0;margin-top:10px}
+.copy p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.copy p.all{display:block}
+.chips{display:flex;gap:18px;margin-top:8px;font-size:14px}
+.chips button{min-height:44px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:#7d8186;text-underline-offset:4px}
+.chips button+button{flex:none}
+.credit{position:absolute;right:var(--side);top:calc(var(--head) + 4px);z-index:1;font-size:11px;text-shadow:0 0 4px #000}
+.rail{flex:none;display:flex;flex-direction:column;gap:10px;margin-right:-10px}
+.rail button{width:56px;min-height:54px;display:grid;justify-items:center;align-content:center;gap:4px;font-size:12px}
+.rail svg{transition:transform .18s ease-out}
+.rail [aria-pressed=true] svg{fill:currentColor;transform:scale(1.08)}
+.rail .heart[aria-pressed=true] svg{color:#ff3b42}
+.go{display:grid;place-items:center;height:50px;margin-top:12px;background:#fff;color:#000;font-size:16px;font-weight:700}
+.pop{position:absolute;left:50%;top:38%;width:110px;margin:-55px;color:#ff3b42;pointer-events:none;z-index:1;animation:pop .7s ease-out forwards}
 .pop svg{fill:currentColor;width:110px;height:110px}
 @keyframes pop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.1);opacity:1}60%{transform:scale(1);opacity:1}100%{opacity:0}}
+.hint{position:absolute;left:0;right:0;top:27%;width:max-content;margin:0 auto;padding:8px 18px 12px;background:rgba(0,0,0,.62);z-index:1;display:grid;justify-items:center;gap:2px;font-size:15px;font-weight:700;pointer-events:none;animation:lift 1.5s ease-in-out infinite}
+@keyframes lift{50%{transform:translateY(-14px)}}
 
-/* Fin de la revue, listes vides */
-.end{justify-content:center;gap:14px}
-.end h2{font-size:38px;line-height:1.05}
-.end p{font-size:16px;line-height:1.5;color:var(--text)}
+/* Sans photo : une ville dessinée. Le montant se lève derrière les tours. */
+.art{background:linear-gradient(var(--sky1),var(--sky2) 70%)}
+.art svg{position:absolute;left:-10%;bottom:0;width:120%;height:100%;stroke:none}
+.on .art .far{animation:left 26s ease-out forwards}
+.on .art .near{animation:right 26s ease-out forwards}
+@keyframes left{to{transform:translateX(-3%)}}
+@keyframes right{to{transform:translateX(5%)}}
+.disc{position:absolute;width:25%;aspect-ratio:1;border-radius:50%;background:#fff;opacity:.82}
+.sum{position:absolute;left:var(--side);right:var(--side);top:calc(var(--head) + 12px);font-family:var(--title);font-weight:500;font-size:clamp(60px,27vw,128px);line-height:.95;letter-spacing:-.04em;white-space:nowrap}
+.sum.long{font-size:clamp(46px,17vw,82px)}
+.sum small{display:block;font:400 14px/1.3 var(--sans);letter-spacing:0;margin-bottom:6px}
+
+/* Fin de liste, listes vides, chargement */
+.end{border:0;background:var(--red);display:flex;flex-direction:column;justify-content:flex-end;padding:var(--head) var(--side) calc(env(safe-area-inset-bottom) + 26px)}
+.end h2{font-size:46px;line-height:1.02}
+.end p{font-size:17px;line-height:1.45;margin:14px 0 20px;color:#fff}
+.end>*{position:relative}
+.end .media{position:absolute;height:72%}
+.end .media::after{background:linear-gradient(transparent,var(--red));height:55%}
+.end .link{border-color:rgba(255,255,255,.4)}
+.end .link small{color:#fff}
 .link{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;border-top:1px solid var(--rule);font-size:16px}
+.fresh{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--head) + 8px);z-index:3;background:#fff;color:#000;font-size:15px;font-weight:700;height:44px;padding:0 18px;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.fresh[hidden]{display:none}
 
 /* Panneaux */
 dialog{border:0;background:var(--paper);color:var(--ink);width:100%;max-width:480px;overscroll-behavior:contain}
@@ -141,28 +146,28 @@ form button{font-weight:700;font-size:15px;padding:0 4px 0 12px}
 .hit{display:block;width:100%;padding:13px 0;border-top:1px solid var(--rule)}
 .hit span{display:block;font-family:var(--title);font-size:20px;line-height:1.18}
 .hit small{display:block;font-size:13px;color:var(--quiet);margin-bottom:4px}
-.toast{position:absolute;left:var(--side);right:var(--side);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);font-size:15px;padding:13px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
+.toast{position:absolute;left:var(--side);right:var(--side);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--paper);color:var(--ink);font-size:15px;padding:13px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
 .toast.on{opacity:1}
 
 @media (max-height:700px){
-  .cover .mast{font-size:44px;padding:12px 0 10px}.cover .lead h2{font-size:25px;padding:10px 0 12px}
-  .duo .photo,.duo .sum{height:62px}.story h2{font-size:26px}.story.bare h2{font-size:35px}
-  .story .photo{flex-basis:32%}.story .sum~.note{display:none}.story .copy p{font-size:15px}
+  .story h2{font-size:25px}.story.lengthy h2{font-size:21px}.copy p{font-size:15px;line-height:1.4}.media{height:60%}
+  .sum{font-size:clamp(50px,21vw,96px)}.sum.long{font-size:clamp(40px,14vw,66px)}.rail{gap:2px}.end h2{font-size:38px}
 }
 @media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01s!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
+  <main class="pager" id="pager"></main>
   <header class="bar">
-    <button id="menuButton" aria-label="Menu"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M2 10h22M2 16h22"/></svg></button>
-    <button class="name" id="home" aria-label="MWSJ, revenir à la une">MWSJ</button>
-    <div class="right">
-      <button id="searchButton" aria-label="Rechercher"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
-      <button id="savedButton" aria-label="Mes articles"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.6-6 4.6z"/></svg></button>
+    <div class="row">
+      <button class="name" id="home" aria-label="MWSJ, revenir à la une">MWSJ</button>
+      <button id="searchButton" aria-label="Rechercher"><svg width="23" height="23" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg></button>
+      <button id="savedButton" aria-label="Mes articles"><svg width="23" height="23" viewBox="0 0 24 24"><path d="M6 3.500h12v17l-6-4.600-6 4.600z"/></svg></button>
     </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Rubriques"></nav>
   </header>
-  <main id="feed" tabindex="-1"></main>
+  <button class="fresh" id="fresh" hidden>Voir les nouvelles infos</button>
   <div class="toast" id="toast" role="status"></div>
 </div>
 <dialog id="sheet" class="sheet"></dialog>
@@ -170,7 +175,7 @@ form button{font-weight:700;font-size:15px;padding:0 4px 0 12px}
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const feed = $("feed"), sheet = $("sheet"), full = $("full");
+const pager = $("pager"), tabs = $("tabs"), sheet = $("sheet"), full = $("full");
 const TOPICS = ["Deals", "Private equity", "Macro", "TS et audit", "France"];
 const ONLINE = location.protocol === "https:"; // version en ligne, sans le Mac
 const LIKED = "Articles aimés";
@@ -181,7 +186,10 @@ const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 const store = read("mwsj", {likes:{}, folders:{"À relire":{}, "LBO":{}, "Macro":{}}});
 const save = () => { if (!write("mwsj", store)) toast("Mémoire du téléphone pleine : l'article n'a pas été gardé."); };
 let edition = read("mwsj-edition", null);
-let view = null; // {title, cards}
+let lists = [];      // un onglet = {title, cards, start} ; même ordre que les colonnes du pager
+let current = 0;     // onglet affiché
+let extra = null;    // onglet temporaire : dossier ouvert ou résultat de recherche
+let touched = false; // dès que l'utilisateur a balayé, on ne change plus les cartes sous ses doigts
 
 /* ---------- Petits outils ---------- */
 function el(tag, props, ...children) {
@@ -217,58 +225,97 @@ function toast(text) {
 }
 const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
 
-/* ---------- Visuel : photo, sinon montant ---------- */
-function visual(a, onFail) {
-  if (a.image) {
-    const img = el("img", {class:"photo", src:a.image, alt:"", referrerpolicy:"no-referrer", decoding:"async"});
-    img.onerror = () => { const s = sum(a); s ? img.replaceWith(s) : img.remove(); if (onFail) onFail(!!s); };
-    return img;
-  }
-  return sum(a);
-}
+/* ---------- Décor : photo, sinon une ville dessinée ---------- */
 const shorten = m => m.replace(/\s?(billion|milliards?)/i, m.match(/[£$€]/) ? "bn" : " Md").replace(/\s?millions?/i, m.match(/[£$€]/) ? "mn" : " M")
   .replace(/\s(d.euros)/i, " €").replace(/\sde dollars/i, " $").replace(/\sde livres( sterling)?/i, " £");
-function sum(a) {
-  if (!a.amount) return null;
-  const text = shorten(a.amount);
-  return el("div", {class: text.length > 6 ? "sum long" : "sum"}, el("small", null, "Montant cité dans l'article"), text);
+// ciel haut, ciel bas, tours du fond, tours du milieu, fenêtres
+const SKIES = {
+  "Deals": ["#b3121a", "#dd3a35", "#9a0f15", "#4f070b", "#ffd9b0"],
+  "Private equity": ["#1c3f80", "#4f7fc4", "#28559c", "#0c1f42", "#ffd98a"],
+  "Macro": ["#a34a14", "#e0873a", "#b3581c", "#481c08", "#ffe2b0"],
+  "TS et audit": ["#17604a", "#3f9c7c", "#1f755b", "#082e23", "#e6f5c8"],
+  "France": ["#3d6a96", "#8fb3d1", "#5585ad", "#173350", "#ffe0a8"],
+};
+// Les trois tours de l'icône, et la tour Eiffel pour la France. Pied de la tour en (0,0).
+const TOWERS = [
+  [364, "M-182 0V-324h36V-484h34V-624h32v-72h30v-50h28v-46h14V-940h16v148h14v46h28v50h30v72h32v140h34v160h36V0z"],
+  [208, "M-104 0V-224l44-376h34V-754h12v154h34l44 376V0z"],
+  [196, "M-98 0V-374h24c0-96 40-150 62-196l8-150h8l8 150c22 46 62 100 62 196h24V0z"],
+];
+const EIFFEL = "M-150 0C-92-150-44-300-24-520L-8-720 0-800 8-720 24-520C44-300 92-150 150 0H92C84-70 46-108 0-108S-84-70-92 0zM-78-250H78v22H-78zM-42-470H42v18H-42z";
+function dice(text) { // hasard reproductible : un article garde toujours la même ville
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+}
+function city(a) {
+  const roll = dice(a.link), paris = a.topic === "France", [, , back, mid, glow] = SKIES[a.topic] || SKIES.Deals;
+  const between = (lo, hi) => lo + roll() * (hi - lo);
+  let lights = "";
+  const row = (lo, hi, wide, lit) => {
+    let d = "", x = -10;
+    while (x < 610) {
+      const w = between(wide * .6, wide * 1.4), h = between(lo, hi), top = 520 - h;
+      if (paris) d += `M${x} 520V${top}l7-20h${w - 14}l7 20V520zM${x + w * .3} ${top - 18}v-13h7v13z`;
+      else d += roll() < .35 ? `M${x} 520V${top}h${w * .25}v-16h${w * .5}v16h${w * .25}V520z` : `M${x} 520V${top}h${w}V520z`;
+      if (lit) for (let y = top + 14; y < 500; y += 11) for (let u = x + 8; u < x + w - 9; u += 9) if (roll() < .11) lights += `M${u.toFixed(1)} ${y.toFixed(1)}h3v4h-3z`;
+      x += w + between(0, 4);
+    }
+    return d;
+  };
+  const tower = (i, x, scale) => `<path transform="translate(${x} 520) scale(${scale})" d="${paris && !i ? EIFFEL : TOWERS[i][1]}"/>`;
+  const order = [0, 1, 2].sort(() => roll() - .5), spots = [between(130, 190), between(290, 330), between(430, 480)];
+  // Sous un montant, la ville reste basse pour que le chiffre se lise.
+  const low = a.amount ? .7 : 1, front = paris ? row(84, 125, 74, true) : row(90, 190 * low, 52, true);
+  const svg = (name, inside) => `<svg class="${name}" viewBox="0 0 600 680" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${inside}</svg>`;
+  return {
+    far: svg("far", `<path fill="${back}" d="M-10 410H610V680H-10z${paris ? row(120, 175, 60) : row(150 * low + 20, 300 * low, 46)}"/>`),
+    near: svg("near", `<g fill="${mid}">${paris ? tower(0, spots[1], .42 * low) : order.map((t, i) => tower(t, spots[i], between(.32, .39) * low)).join("")}<path d="M-10 445H610V680H-10z${front}"/></g><path fill="${glow}" opacity=".85" d="${lights}"/>`),
+  };
+}
+function art(a, plain) {
+  const box = el("div", {class:"media art"}), sky = SKIES[a.topic] || SKIES.Deals, {far, near} = city(a);
+  box.style.setProperty("--sky1", sky[0]); box.style.setProperty("--sky2", sky[1]);
+  if (!a.amount || plain) { // sans montant, un astre ; sa place dépend de l'article
+    const roll = dice(a.title), disc = el("div", {class:"disc"});
+    disc.style.left = 12 + roll() * 50 + "%"; disc.style.top = 27 + roll() * 9 + "%"; box.append(disc);
+  }
+  box.insertAdjacentHTML("beforeend", far);
+  if (a.amount && !plain) {
+    const text = shorten(a.amount);
+    box.append(el("div", {class: text.length > 5 ? "sum long" : "sum"}, el("small", null, "Montant cité dans l'article"), text));
+  }
+  box.insertAdjacentHTML("beforeend", near);
+  return box;
+}
+function media(a, page) {
+  if (!a.image) return art(a);
+  const img = el("img", {class:"photo", src:a.image, alt:"", referrerpolicy:"no-referrer", decoding:"async"});
+  const box = art(a, true);
+  box.append(img);
+  // La ville dessinée attend sous la photo ; elle reste si la photo n'arrive pas.
+  img.onload = () => img.classList.add("in");
+  img.onerror = () => { box.replaceWith(art(a)); page.querySelector(".credit")?.remove(); };
+  return box;
 }
 
 /* ---------- Pages ---------- */
-function cover(cards) {
-  // La une s'ouvre sur le premier deal illustré, puis deux autres rubriques.
-  const lead = cards.find(c => c.image && c.topic === "Deals") || cards[0];
-  const rest = cards.filter(c => c !== lead);
-  const second = rest.find(c => c.topic === "Macro" && c.image) || rest.find(c => c.image) || rest[0];
-  const third = rest.find(c => c !== second && (c.image || c.amount)) || rest.find(c => c !== second);
-  const small = c => c && el("button", {onclick: () => goTo(c)},
-    el("span", {class:"line"}, el("b", null, c.topic), el("span", null, day(c.date, "short"))), visual(c), el("h3", null, c.title));
-  return el("section", {class:"page cover", style:"border:0"},
-    el("h1", {class:"mast"}, "MWSJ"),
-    el("button", {class:"lead", onclick: () => goTo(lead)},
-      el("span", {class:"line"}, el("b", null, lead.topic), el("span", null, new Date().toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long", year:"numeric"}))),
-      visual(lead), el("h2", null, lead.title)),
-    el("div", {class:"duo"}, small(second), small(third)));
-}
-
 function story(a) {
-  const page = el("article", {class:"page story"});
-  const credit = a.credit ? el("div", {class:"credit"}, "Photo : " + a.credit) : null;
-  const pic = visual(a, hasSum => { if (credit) credit.remove(); page.classList.toggle("bare", !hasSum); });
-  if (!pic) page.classList.add("bare");
-  if (a.title.length > 85) page.classList.add("lengthy");
-  const others = a.others || [];
-  const heart = el("button", {"aria-label":"J'aime", "aria-pressed":String(a.link in store.likes), onclick: () => like(a, heart)}, icon(HEART, 25));
-  const mark = el("button", {"aria-label":"Ranger dans un dossier", "aria-pressed":String(filed(a)), onclick: () => chooseFolder(a, mark)}, icon(MARK, 24));
+  const page = el("article", {class: a.title.length > 80 ? "page story lengthy" : "page story"});
+  const others = a.others || [], course = a.cours && a.cours[0];
+  const heart = el("button", {class:"heart", "aria-pressed":String(a.link in store.likes), onclick: () => like(a, heart)}, icon(HEART, 29), "J'aime");
+  const mark = el("button", {"aria-pressed":String(filed(a)), onclick: () => chooseFolder(a, mark)}, icon(MARK, 28), "Ranger");
+  const chips = [course && el("button", {onclick: () => showFiche(a)}, "Rappel : " + course.titre),
+    others.length > 0 && el("button", {onclick: () => showFiche(a)}, others.length > 1 ? `+ ${others.length} articles` : "+ 1 article")].filter(Boolean);
   page.append(
-    el("div", {class:"line"}, el("b", null, a.topic), el("span", null, `${a.source}, ${when(a.date).toLowerCase()}`)),
-    ...[pic, a.image && credit].filter(Boolean),
-    el("div", {class:"copy"}, el("h2", null, a.title), a.summary && el("p", null, a.summary)),
-    ...(a.cours && a.cours[0] ? [el("button", {class:"note", onclick: () => showFiche(a)}, el("small", null, "Rappel de cours"), el("b", null, a.cours[0].titre), el("span", null, a.cours[0].repere))] : []),
-    ...(others.length ? [el("button", {class:"also", onclick: () => showFiche(a)}, el("span", null, el("b", null, others.length > 1 ? `${others.length} autres articles` : "1 autre article"), " sur le sujet"), el("span", null, [...new Set(others.map(o => o.source))].filter(s => s !== a.source).slice(0, 2).join(", ")))] : []),
-    el("div", {class:"acts"}, heart, mark,
-      el("button", {class:"word", onclick: () => showFiche(a)}, "Fiche"),
-      el("a", {class:"read", href:a.link, target:"_blank", rel:"noopener noreferrer"}, "Lire sur " + the(a.source), arrow())));
+    ...(a.credit ? [el("div", {class:"credit"}, "Photo : " + a.credit)] : []),
+    el("div", {class:"body"},
+      el("div", {class:"split"},
+        el("div", {class:"copy"}, el("div", {class:"line"}, el("b", null, a.source), `, ${when(a.date).toLowerCase()}`),
+          el("h2", null, a.title), a.summary && el("p", {onclick: e => e.currentTarget.classList.toggle("all")}, a.summary), chips.length > 0 && el("div", {class:"chips"}, chips)),
+        el("div", {class:"rail"}, heart, mark,
+          el("button", {onclick: () => showFiche(a)}, icon("M5 3.500h10l4 4v13H5zM8.500 11h7M8.500 14.500h7M8.500 7.500h3", 28), "Fiche"))),
+      el("a", {class:"go", href:a.link, target:"_blank", rel:"noopener noreferrer"}, "Lire sur " + the(a.source))));
   // Double tape pour aimer, comme sur TikTok.
   let last = 0;
   page.addEventListener("click", e => {
@@ -280,55 +327,143 @@ function story(a) {
       last = 0;
     } else last = now;
   });
-  page.dataset.link = a.link;
+  page.article = a;
   return page;
 }
-
-function closing(isDaily) {
-  const links = isDaily
-    ? TOPICS.map(t => [t, edition.cards.filter(c => c.topic === t).length]).filter(([, n]) => n)
-        .map(([t, n]) => el("button", {class:"link", onclick: () => openTopic(t)}, t, el("small", null, plural(n, "article"))))
-    : [el("button", {class:"link", onclick: openDaily}, "Revenir à la revue du jour")];
-  return el("section", {class:"page end", style:"border:0"},
-    el("h2", null, isDaily ? "Tu es à jour." : "Fin de la liste."),
-    isDaily && el("p", null, "Pour creuser, chaque rubrique contient d'autres articles récents."), el("div", null, links));
+const clock = () => "Mis à jour à " + new Date(edition.time * 1000).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) + ".";
+function closing(list) {
+  const next = lists[(lists.indexOf(list) + 1) % lists.length];
+  return el("section", {class:"page end"}, art({link:list.title, title:list.title, topic:"Deals"}), el("h2", null, list.cards.length ? "Tu es à jour." : list.title),
+    el("p", null, list.empty || clock()),
+    el("div", null, next !== list && el("button", {class:"link", onclick: () => openTab(lists.indexOf(next))}, el("b", null, next.title), el("small", null, plural(next.cards.length, "article"))),
+      el("button", {class:"link", onclick: () => load(true)}, "Actualiser les articles")));
 }
-
 function message(title, text, label, action) {
-  view = null; progress();
-  feed.replaceChildren(el("section", {class:"page end", style:"border:0"}, el("h2", null, title), el("p", null, text),
-    label && el("div", null, el("button", {class:"link", onclick:action}, label))));
+  lists = []; tabs.replaceChildren();
+  pager.replaceChildren(el("div", {class:"feed"}, el("section", {class:"page end"}, el("h2", null, title), el("p", null, text),
+    label && el("div", null, el("button", {class:"link", onclick:action}, label)))));
 }
 
-/* ---------- Navigation ---------- */
-function show(title, cards, daily = false) {
-  view = {title, cards, daily};
-  feed.replaceChildren(...(daily ? [cover(cards)] : []), ...cards.map(story), closing(daily));
-  jump(0);
+/* ---------- Onglets et défilement ---------- */
+const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth";
+function render(open = 0) {
+  const by = new Map(edition.cards.map(c => [c.link, c])), pick = links => (links || []).map(l => by.get(l)).filter(Boolean);
+  lists = [{title:"À la une", cards:pick(edition.daily)}, {title:"Cette semaine", cards:pick(edition.week)},
+    ...TOPICS.map(t => ({title:t, cards:edition.cards.filter(c => c.topic === t).slice(0, 30)}))].filter(l => l.cards.length);
+  if (!lists.length) return message("Aucun article reçu.", "Les journaux n'ont pas répondu. Réessaie dans quelques minutes.", "Réessayer", load);
+  if (extra) lists.push(extra);
+  current = open < 0 ? lists.length - 1 : open;
+  tabs.replaceChildren(...lists.map((l, i) => el("button", {role:"tab", onclick: () => i === current ? toTop() : openTab(i)}, l.title)));
+  pager.replaceChildren(...lists.map(l => el("div", {class:"feed", role:"tabpanel", "aria-label":l.title}, l.cards.map(story), closing(l))));
+  [...pager.children].forEach((column, i) => {
+    column.addEventListener("scroll", () => { if (i === current) settle(); }, {passive:true});
+    swipeable(column);
+    if (lists[i].start) column.scrollTop = lists[i].start * column.clientHeight;
+  });
+  if (!read("mwsj-hint", false) && lists[0].cards.length) pager.querySelector(".story").append(el("div", {class:"hint"}, icon("M4 15l8-8 8 8", 34), "Balaye vers le haut"));
+  $("fresh").hidden = true;
+  pager.scrollLeft = current * pager.clientWidth;
+  select();
 }
-function jump(top) { feed.style.scrollBehavior = "auto"; feed.scrollTop = top; feed.style.scrollBehavior = ""; progress(); }
-function goTo(card) {
-  const page = [...feed.children].find(p => p.dataset.link === card.link);
-  if (page) feed.scrollTo({top:page.offsetTop - feed.offsetTop, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
+const place = column => Math.round(column.scrollTop / (column.clientHeight || 1));
+// Balayage vertical géré ici : la carte suit le doigt, et un petit geste suffit pour passer à la suivante.
+// (Le défilement du navigateur ramenait la carte en place quand le geste était doux.)
+function swipeable(column) {
+  let start = null, vertical = false, trail = [], target = null, frame = 0;
+  const glide = to => {
+    const from = column.scrollTop, distance = to * column.clientHeight - from, began = performance.now();
+    const time = calm() === "auto" ? 1 : Math.max(160, Math.min(320, Math.abs(distance) * .6));
+    target = to; column.style.scrollSnapType = "none";
+    const step = now => {
+      const t = Math.min(1, Math.max(0, (now - began) / time));
+      column.scrollTop = from + distance * (1 - (1 - t) ** 3);
+      if (t < 1) frame = requestAnimationFrame(step);
+      else { column.style.scrollSnapType = ""; target = null; }
+    };
+    cancelAnimationFrame(frame); frame = requestAnimationFrame(step);
+  };
+  column.addEventListener("touchstart", e => {
+    if (e.touches.length > 1) return;
+    const {clientX:x, clientY:y} = e.touches[0];
+    cancelAnimationFrame(frame);
+    // Un nouveau geste pendant le glissement repart de la carte visée : on peut enchaîner vite.
+    start = {x, y, top:column.scrollTop, page: target ?? place(column)};
+    vertical = target !== null; trail = [[e.timeStamp, y]];
+  }, {passive:true});
+  column.addEventListener("touchmove", e => {
+    if (!start || e.touches.length > 1) return;
+    const {clientX:x, clientY:y} = e.touches[0], dx = x - start.x, dy = y - start.y;
+    if (!vertical) {
+      if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(dx)) return;
+      vertical = true; column.style.scrollSnapType = "none";
+    }
+    if (e.cancelable) e.preventDefault();
+    column.scrollTop = start.top - dy;
+    trail.push([e.timeStamp, y]); trail = trail.filter((p, i) => i >= trail.length - 2 || e.timeStamp - p[0] < 100);
+  }, {passive:false});
+  const release = e => {
+    if (!start || e.touches.length) return;
+    if (vertical) {
+      const [t0, y0] = trail[0], [t1, y1] = trail[trail.length - 1];
+      const speed = t1 > t0 ? (y0 - y1) / (t1 - t0) : 0, moved = start.y - y1; // vers le haut : positif
+      const go = Math.abs(speed) > .25 && speed * moved > 0 && Math.abs(moved) > 12 || Math.abs(moved) > column.clientHeight * .14 && speed * moved >= 0;
+      glide(Math.max(0, Math.min(column.children.length - 1, start.page + (go ? Math.sign(moved) : 0))));
+    }
+    start = null; vertical = false;
+  };
+  column.addEventListener("touchend", release); column.addEventListener("touchcancel", release);
 }
-function openDaily() {
+function toTop() { pager.children[current].scrollTo({top:0, behavior:calm()}); }
+function openTab(i) { // un onglet voisin glisse, un onglet lointain s'ouvre directement
   closeAll();
-  const by = new Map(edition.cards.map(c => [c.link, c]));
-  const cards = edition.daily.map(l => by.get(l)).filter(Boolean);
-  if (!cards.length) return message("Aucun article reçu.", "Les journaux n'ont pas répondu. Réessaie dans quelques minutes.", "Réessayer", load);
-  show("Revue du jour", cards, true);
+  const near = Math.abs(i - current) === 1;
+  warm(i);
+  pager.scrollTo({left:i * pager.clientWidth, behavior: near ? calm() : "auto"});
 }
-function openTopic(topic) { closeAll(); show(topic, edition.cards.filter(c => c.topic === topic)); }
-function progress() {
-  const index = Math.round(feed.scrollTop / feed.clientHeight), total = view ? view.cards.length + (view.daily ? 0 : -1) : 0;
-  $("app").style.setProperty("--read", total > 0 ? Math.min(1, index / total) : 0);
-  $("app").classList.toggle("scrolled", !(view && view.daily && index === 0));
+function select() {
+  [...tabs.children].forEach((b, i) => b.setAttribute("aria-selected", String(i === current)));
+  const b = tabs.children[current];
+  if (b) tabs.scrollTo({left:b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2, behavior:calm()});
+  settle();
 }
-feed.addEventListener("scroll", progress, {passive:true});
+// Prépare les images un peu avant qu'elles n'arrivent à l'écran.
+function warm(i, ahead = 2) {
+  const column = pager.children[i];
+  if (!column || !lists[i]) return;
+  const at = place(column);
+  for (let n = Math.max(0, at - 1); n <= at + ahead; n++) {
+    const page = column.children[n];
+    if (page && page.article && !page.querySelector(".media")) page.prepend(media(page.article, page));
+  }
+}
+let active = null;
+function settle() {
+  const column = pager.children[current];
+  if (!column || !lists.length) return;
+  warm(current); warm(current - 1, 0); warm(current + 1, 0);
+  const page = column.children[place(column)];
+  if (page === active) return;
+  if (active) active.classList.remove("on");
+  active = page; if (page) page.classList.add("on");
+  if (place(column) > 0) { const hint = pager.querySelector(".hint"); if (hint) { hint.remove(); write("mwsj-hint", true); } }
+}
+pager.addEventListener("scroll", () => {
+  const i = Math.round(pager.scrollLeft / (pager.clientWidth || 1));
+  if (i !== current && lists[i]) { current = i; select(); }
+}, {passive:true});
+for (const type of ["touchstart", "pointerdown", "wheel"]) pager.addEventListener(type, () => { touched = true; }, {passive:true});
 document.addEventListener("keydown", e => {
-  if (sheet.open || full.open || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
-  e.preventDefault(); feed.scrollBy({top:(e.key === "ArrowDown" ? 1 : -1) * feed.clientHeight, behavior:"smooth"});
+  if (sheet.open || full.open || !lists.length) return;
+  const column = pager.children[current], step = {ArrowDown:1, ArrowUp:-1}[e.key], side = {ArrowRight:1, ArrowLeft:-1}[e.key];
+  if (!step && !side) return;
+  e.preventDefault(); touched = true;
+  if (step) column.scrollTo({top:(place(column) + step) * column.clientHeight, behavior:calm()});
+  else if (lists[current + side]) openTab(current + side);
 });
+function openExtra(title, cards, start = 0, empty = "") {
+  closeAll(); touched = true;
+  extra = {title, cards, start, empty}; render(-1);
+}
 
 /* ---------- Panneaux ---------- */
 function closeAll() { sheet.close(); full.close(); }
@@ -370,9 +505,7 @@ function toastIn(input, text) { input.value = ""; input.placeholder = text; }
 
 function openList(name) {
   const cards = Object.values(name === LIKED ? store.likes : store.folders[name]).sort((a, b) => b.date - a.date);
-  closeAll();
-  if (cards.length) return show(name, cards);
-  message(name, name === LIKED ? "Touche deux fois une info pour l'aimer : elle arrivera ici." : "Ce dossier est vide. Le signet sous chaque info permet de la ranger ici.", "Revenir à la revue du jour", openDaily);
+  openExtra(name, cards, 0, cards.length ? "" : name === LIKED ? "Touche deux fois une info pour l'aimer : elle arrivera ici." : "Ce dossier est vide. Le bouton « Ranger » d'une info permet de la mettre ici.");
 }
 function savedRows() {
   const row = (name, n) => el("button", {class:"big", onclick: () => openList(name)}, name, el("small", null, String(n)));
@@ -381,7 +514,9 @@ function savedRows() {
 function showSaved() {
   const names = Object.keys(store.folders);
   panel(full, "Mes articles", savedRows(), folderForm("Créer", showSaved),
-    names.length > 0 && el("div", {class:"group", style:"margin-top:28px"}, el("button", {class:"link", style:"border:0;color:var(--quiet)", onclick:removeFolder}, "Supprimer un dossier")));
+    el("div", {class:"group", style:"margin-top:28px"},
+      names.length > 0 && el("button", {class:"link", style:"border:0", onclick:removeFolder}, "Supprimer un dossier"),
+      el("button", {class:"link", style:"border:0", onclick: () => { closeAll(); load(true); }}, "Actualiser les articles", edition && el("small", null, clock()))));
 }
 function removeFolder() {
   panel(full, "Supprimer un dossier", Object.keys(store.folders).map(name => {
@@ -393,15 +528,6 @@ function removeFolder() {
     return button;
   }), el("div", {class:"group"}, el("button", {class:"link", style:"border:0", onclick:showSaved}, "Annuler")));
 }
-function showMenu() {
-  if (!edition) return;
-  const row = (name, n, action) => el("button", {class:"big", "aria-current":String(!!view && view.title === name), onclick:action}, name, el("small", null, String(n)));
-  panel(full, "Mis à jour à " + new Date(edition.time * 1000).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}),
-    row("Revue du jour", edition.daily.length, openDaily),
-    TOPICS.map(t => [t, edition.cards.filter(c => c.topic === t).length]).filter(([, n]) => n).map(([t, n]) => row(t, n, () => openTopic(t))),
-    el("div", {class:"group"}, el("h3", null, "Mes articles"), savedRows()),
-    el("div", {class:"group"}, el("button", {class:"link", style:"border:0", onclick: () => { closeAll(); load(true); }}, "Actualiser les articles")));
-}
 const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function showSearch() {
   if (!edition) return;
@@ -411,7 +537,7 @@ function showSearch() {
   const input = el("input", {type:"search", placeholder:"Entreprise, fonds, secteur…", "aria-label":"Rechercher", enterkeyhint:"search", oninput: () => {
     const words = plain(input.value).split(/\s+/).filter(Boolean);
     const hits = words.length ? [...pool.values()].filter(c => { const t = plain([c.title, c.summary, c.source, c.topic, ...(c.others || []).map(o => o.title)].join(" ")); return words.every(w => t.includes(w)); }) : [];
-    results.replaceChildren(...hits.map((c, i) => el("button", {class:"hit", onclick: () => { closeAll(); show(input.value.trim(), hits); jump(i * feed.clientHeight); }},
+    results.replaceChildren(...hits.map((c, i) => el("button", {class:"hit", onclick: () => { openExtra("« " + input.value.trim() + " »", hits, i); }},
       el("small", null, `${c.source}, ${when(c.date).toLowerCase()}`), el("span", null, c.title))));
     if (words.length && !hits.length) results.append(el("p", {style:"color:var(--text);line-height:1.5"}, "Aucun article récent ni enregistré ne contient ces mots."));
   }});
@@ -459,21 +585,28 @@ async function load(asked) {
     if (!r.ok) throw new Error(r.status);
     const fresh = await r.json();
     if (!fresh.daily.length && edition) throw new Error("vide");
-    // On ne change pas les cartes sous les doigts de quelqu'un qui lit déjà.
-    const reading = view && !(view.daily && feed.scrollTop < 10);
+    const same = edition && lists.length && String([fresh.daily, fresh.week]) === String([edition.daily, edition.week]);
     edition = fresh; write("mwsj-edition", fresh);
-    if (asked === true || !reading) { if (!sheet.open && !full.open) openDaily(); }
+    // On ne change pas les cartes sous les doigts de quelqu'un qui lit déjà : on lui propose.
+    if (asked === true || !lists.length || (!same && !touched)) { render(); touched = false; }
+    else if (!same) $("fresh").hidden = false;
     if (asked === true) toast("Articles à jour");
   } catch {
     if (edition) toast("Hors ligne : dernière revue du " + day(edition.time));
     else message("Connexion impossible.", ONLINE ? "Vérifie ta connexion, puis réessaie." : "Vérifie que MWSJ est lancé sur le Mac et que le téléphone est sur le même Wi-Fi.", "Réessayer", load);
   }
 }
-$("menuButton").onclick = showMenu; $("searchButton").onclick = showSearch; $("savedButton").onclick = showSaved;
-$("home").onclick = () => edition && openDaily();
-addEventListener("resize", progress);
+$("searchButton").onclick = showSearch; $("savedButton").onclick = showSaved;
+$("home").onclick = () => { if (edition) { extra = null; render(); } };
+$("fresh").onclick = () => { render(); touched = false; };
+// Rotation, clavier : on reste sur la même info.
+let width = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth === width || !lists.length) return;
+  width = innerWidth; pager.scrollLeft = current * pager.clientWidth;
+});
 document.addEventListener("visibilitychange", () => { if (!document.hidden && edition && Date.now() / 1000 - edition.time > 1800) load(); });
-if (edition) openDaily();
+if (edition) render();
 load();
 // En ligne, l'appli reste ouvrable sans réseau (tunnels du métro).
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

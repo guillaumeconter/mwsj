@@ -11,6 +11,12 @@ Sur iPhone : ouvrir l'adresse dans Safari, Partager, « Sur l'écran d'accueil �
 Le dépôt et le site sont publics. GitHub suspend cette tâche après 60 jours sans modification du dépôt :
 il suffit de la réactiver dans l'onglet Actions.
 
+## Cette semaine
+Les infos les plus importantes des 7 derniers jours glissants (`WEEK`, `WEEK_QUOTAS` dans `server.py`), classées
+selon le deal, son montant et le nombre d'articles. Les flux oublient vite : chaque heure, GitHub relit `archive.json`
+sur le site, y ajoute les nouveautés et retire ce qui a plus de 10 jours. Lancé sur le Mac, l'onglet ne montre
+que ce que les flux contiennent encore.
+
 ## Fichiers
 - `server.py` : sources (`FEEDS`), nombre de cartes par rubrique (`QUOTAS`), tri et regroupement des articles.
 - `cours.py` : rappels de cours et points TS. À compléter avec tes propres cours.
