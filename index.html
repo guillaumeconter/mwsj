@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MWSJ">
+<meta name="theme-color" content="#e9eaec">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;600&family=Lato:wght@400;700&family=Marcellus&display=swap">
+<title>MWSJ</title>
+<style>
+:root{
+  --paper:#e9eaec; --ink:#191a1c; --text:#4b4e52; --quiet:#686c71; --rule:#b4b7bb; --red:#c0161d;
+  --title:"Frank Ruhl Libre","Iowan Old Style",Palatino,Georgia,serif;
+  --mast:Marcellus,"Iowan Old Style",Palatino,Georgia,serif;
+  --sans:Lato,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --side:20px; --bar:48px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+#app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;position:relative}
+button,a{font:inherit;color:inherit;background:none;border:0;text-decoration:none;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* Barre du haut. Le filet se remplit en rouge au fil de la lecture. */
+.bar{flex:none;display:grid;grid-template-columns:96px 1fr 96px;align-items:center;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) calc(var(--side) - 10px) 0;position:relative}
+.bar::before,.bar::after{content:"";position:absolute;left:var(--side);right:var(--side);bottom:0;height:1px;background:var(--rule)}
+.bar::after{height:2px;background:var(--red);transform:scaleX(var(--read,0));transform-origin:left;transition:transform .3s}
+.bar button{height:44px;min-width:44px;display:grid;place-items:center}
+#menuButton{justify-self:start}
+.bar .right{display:flex;justify-content:flex-end}
+.bar .name{font-family:var(--mast);font-size:21px;color:var(--red);letter-spacing:.03em;justify-self:center;opacity:0;transition:opacity .2s}
+.scrolled .bar .name{opacity:1}
+
+main{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+main::-webkit-scrollbar{display:none}
+.page{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;padding:0 var(--side) calc(env(safe-area-inset-bottom) + 6px);overflow:hidden;position:relative}
+.line{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--quiet);padding:14px 0 10px}
+.line b{color:var(--ink)}
+h2,h3{font-family:var(--title);font-weight:500;letter-spacing:-.005em;text-wrap:pretty}
+.photo{width:100%;object-fit:cover;display:block;background:#d5d7da}
+
+/* La une */
+.cover .mast{font-family:var(--mast);font-weight:400;font-size:58px;line-height:1;letter-spacing:.02em;color:var(--red);text-align:center;padding:20px 0 16px;border-bottom:1px solid var(--rule)}
+.cover .lead{flex:1;min-height:0;display:flex;flex-direction:column}
+.cover .lead .photo{flex:1;min-height:0}
+.cover .lead h2{font-size:29px;line-height:1.1;padding:12px 0 16px}
+.duo{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule)}
+.duo button{padding:0 0 10px;min-width:0;display:block;align-self:start}
+.duo button:first-child{padding-right:12px;border-right:1px solid var(--rule);align-self:stretch}
+.duo button:last-child{padding-left:12px}
+.duo .line{padding:10px 0 7px}
+.duo .photo,.duo .sum{height:84px}
+.duo h3{font-size:17px;line-height:1.16;margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Sans photo, le montant du deal prend la place de l'image. */
+.sum{display:flex;align-items:flex-end;background:var(--ink);color:var(--paper);font-family:var(--title);font-weight:400;line-height:.86;letter-spacing:-.03em;padding:10px 12px;font-size:36px;overflow:hidden}
+
+/* Une info par écran */
+.story .photo{flex:0 1 38%;min-height:90px}
+.story .sum{flex:0 1 32%;min-height:120px;padding:16px;font-size:clamp(44px,21vw,104px)}
+.story .sum.long{font-size:clamp(30px,11vw,54px);line-height:1}
+.story .sum{flex-direction:column;align-items:flex-start;justify-content:space-between}
+.sum small{font-family:var(--sans);font-size:13px;line-height:1.3;letter-spacing:0;color:#b9bcc0}
+.duo .sum small{display:none}
+.note{flex:none;width:100%;border-top:1px solid var(--rule);padding:14px 0 16px;display:block}
+.note small{display:block;font-size:13px;color:var(--quiet);margin-bottom:3px}
+.note b{display:block;font-family:var(--title);font-weight:500;font-size:20px;line-height:1.2}
+.note span{display:block;font-size:15px;line-height:1.45;color:var(--text);margin-top:6px}
+.story .photo~.note{display:none}
+.credit{font-size:11px;color:var(--quiet);padding-top:5px;text-align:right}
+.story{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.story .copy{flex:1 0 auto;padding-top:16px}
+.story h2{font-size:30px;line-height:1.1}
+.story.bare h2{font-size:42px;line-height:1.04;padding-top:4px}
+.story .copy p{font-size:16px;line-height:1.5;color:var(--text);margin-top:12px;max-width:34em}
+.story.bare .copy p{font-size:18px;margin-top:18px}
+.story.lengthy h2{font-size:25px}
+.story.bare.lengthy h2{font-size:34px}
+.also{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;border-top:1px solid var(--rule);font-size:14px;color:var(--text)}
+.also b{color:var(--ink)}
+.acts{flex:none;display:flex;align-items:center;border-top:1px solid var(--rule);height:58px}
+.acts button{height:48px;min-width:46px;display:grid;place-items:center}
+.acts button:first-child{margin-left:-11px}
+.acts .word{font-size:15px;font-weight:700;padding:0 10px}
+.acts [aria-pressed=true]{color:var(--red)}
+.acts [aria-pressed=true] svg{fill:currentColor}
+.acts .read{margin-left:auto;display:flex;align-items:center;gap:12px;height:48px;font-size:15px;font-weight:700}
+.pop{position:absolute;left:50%;top:42%;width:110px;margin:-55px;color:var(--red);pointer-events:none;animation:pop .7s ease-out forwards}
+.pop svg{fill:currentColor;width:110px;height:110px}
+@keyframes pop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.1);opacity:1}60%{transform:scale(1);opacity:1}100%{opacity:0}}
+
+/* Fin de la revue, listes vides */
+.end{justify-content:center;gap:14px}
+.end h2{font-size:38px;line-height:1.05}
+.end p{font-size:16px;line-height:1.5;color:var(--text)}
+.link{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;border-top:1px solid var(--rule);font-size:16px}
+
+/* Panneaux */
+dialog{border:0;background:var(--paper);color:var(--ink);width:100%;max-width:480px;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(16,17,18,.55)}
+.sheet{margin:auto auto 0;max-height:88dvh;overflow-y:auto;padding:0 var(--side) calc(env(safe-area-inset-bottom) + 24px)}
+.full{margin:0 auto;height:100dvh;max-height:none;overflow-y:auto;padding:env(safe-area-inset-top) var(--side) calc(env(safe-area-inset-bottom) + 24px)}
+dialog[open]{animation:rise .24s ease-out}
+.full[open]{animation:none}
+@keyframes rise{from{transform:translateY(40px);opacity:.4}}
+.top{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;background:var(--paper);height:54px;font-size:14px;color:var(--quiet)}
+.top button{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;color:var(--ink)}
+.sheet h2{font-size:25px;line-height:1.12;padding-bottom:16px}
+section{border-top:1px solid var(--rule);padding:14px 0 18px}
+section h3{font-size:20px;line-height:1.2;margin-bottom:8px}
+section h4{font-size:14px;color:var(--quiet);font-weight:400;margin-bottom:4px}
+section p,section li{font-size:16px;line-height:1.5;color:var(--text)}
+section ul{padding-left:18px}
+section li+li{margin-top:6px}
+.rule-of{border-left:2px solid var(--red);padding-left:12px;margin-top:12px;color:var(--ink)!important}
+.time a{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:10px 0;min-height:44px}
+.time a+a{border-top:1px solid #d3d5d8}
+.time time,.time small{font-size:13px;color:var(--quiet);line-height:1.45}
+.time span{font-family:var(--title);font-size:17px;line-height:1.22}
+.time small{display:block;font-family:var(--sans)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:16px;line-height:1.4}
+dt{color:var(--quiet)}
+.big{display:flex;justify-content:space-between;align-items:baseline;width:100%;font-family:var(--title);font-size:31px;line-height:1.1;padding:9px 0;min-height:44px}
+.big small,.link small{font-family:var(--sans);font-size:14px;color:var(--quiet)}
+.big[aria-current=true]{color:var(--red)}
+.group{border-top:1px solid var(--rule);padding:10px 0;margin-top:10px}
+.group h3{font-family:var(--sans);font-size:14px;font-weight:400;color:var(--quiet);padding:6px 0 2px}
+form{display:flex;border-bottom:1px solid var(--ink);margin-top:14px}
+input{flex:1;min-width:0;font:inherit;font-size:17px;height:48px;border:0;border-radius:0;background:none;color:var(--ink)}
+input:focus{outline:0}
+input::placeholder{color:var(--quiet)}
+form button{font-weight:700;font-size:15px;padding:0 4px 0 12px}
+.hit{display:block;width:100%;padding:13px 0;border-top:1px solid var(--rule)}
+.hit span{display:block;font-family:var(--title);font-size:20px;line-height:1.18}
+.hit small{display:block;font-size:13px;color:var(--quiet);margin-bottom:4px}
+.toast{position:absolute;left:var(--side);right:var(--side);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);font-size:15px;padding:13px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}
+.toast.on{opacity:1}
+
+@media (max-height:700px){
+  .cover .mast{font-size:44px;padding:12px 0 10px}.cover .lead h2{font-size:25px;padding:10px 0 12px}
+  .duo .photo,.duo .sum{height:62px}.story h2{font-size:26px}.story.bare h2{font-size:35px}
+  .story .photo{flex-basis:32%}.story .sum~.note{display:none}.story .copy p{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <button id="menuButton" aria-label="Menu"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M2 10h22M2 16h22"/></svg></button>
+    <button class="name" id="home" aria-label="MWSJ, revenir à la une">MWSJ</button>
+    <div class="right">
+      <button id="searchButton" aria-label="Rechercher"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+      <button id="savedButton" aria-label="Mes articles"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.6-6 4.6z"/></svg></button>
+    </div>
+  </header>
+  <main id="feed" tabindex="-1"></main>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<dialog id="sheet" class="sheet"></dialog>
+<dialog id="full" class="full"></dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const feed = $("feed"), sheet = $("sheet"), full = $("full");
+const TOPICS = ["Deals", "Private equity", "Macro", "TS et audit", "France"];
+const ONLINE = location.protocol === "https:"; // version en ligne, sans le Mac
+const LIKED = "Articles aimés";
+
+/* ---------- Mémoire du téléphone ---------- */
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } };
+const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+const store = read("mwsj", {likes:{}, folders:{"À relire":{}, "LBO":{}, "Macro":{}}});
+const save = () => { if (!write("mwsj", store)) toast("Mémoire du téléphone pleine : l'article n'a pas été gardé."); };
+let edition = read("mwsj-edition", null);
+let view = null; // {title, cards}
+
+/* ---------- Petits outils ---------- */
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (key.startsWith("on")) node[key] = value;
+    else if (value !== null && value !== undefined && value !== false) node.setAttribute(key, value);
+  }
+  node.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false && c !== ""));
+  return node;
+}
+function icon(path, size = 24, box = "0 0 24 24", width = size) {
+  const t = document.createElement("template");
+  t.innerHTML = `<svg width="${width}" height="${size}" viewBox="${box}" aria-hidden="true"><path d="${path}"/></svg>`;
+  return t.content.firstChild;
+}
+const HEART = "M12 20.3S3.5 15.4 3.5 9.2A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z";
+const MARK = "M6 3.5h12v17l-6-4.6-6 4.6z";
+const arrow = () => icon("M1 6h40M36.500 2 41 6l-4.500 4", 12, "0 0 42 12", 42);
+const day = (t, month = "long") => new Date(t * 1000).toLocaleDateString("fr-FR", {day:"numeric", month});
+function when(t) {
+  const hours = (Date.now() / 1000 - t) / 3600;
+  if (hours < 1) return "À l'instant";
+  if (hours < 12) return `Il y a ${Math.floor(hours)} h`;
+  const midnight = new Date().setHours(0, 0, 0, 0) / 1000;
+  return t >= midnight ? "Aujourd'hui" : t >= midnight - 86400 ? "Hier" : day(t);
+}
+const the = source => source === "Financial Times" ? "le FT" : source === "BBC" ? "la BBC" : source === "BCE" ? "le site de la BCE" : source === "BFM Business" ? "BFM" : source;
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text; $("toast").classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), 2200);
+}
+const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+/* ---------- Visuel : photo, sinon montant ---------- */
+function visual(a, onFail) {
+  if (a.image) {
+    const img = el("img", {class:"photo", src:a.image, alt:"", referrerpolicy:"no-referrer", decoding:"async"});
+    img.onerror = () => { const s = sum(a); s ? img.replaceWith(s) : img.remove(); if (onFail) onFail(!!s); };
+    return img;
+  }
+  return sum(a);
+}
+const shorten = m => m.replace(/\s?(billion|milliards?)/i, m.match(/[£$€]/) ? "bn" : " Md").replace(/\s?millions?/i, m.match(/[£$€]/) ? "mn" : " M")
+  .replace(/\s(d.euros)/i, " €").replace(/\sde dollars/i, " $").replace(/\sde livres( sterling)?/i, " £");
+function sum(a) {
+  if (!a.amount) return null;
+  const text = shorten(a.amount);
+  return el("div", {class: text.length > 6 ? "sum long" : "sum"}, el("small", null, "Montant cité dans l'article"), text);
+}
+
+/* ---------- Pages ---------- */
+function cover(cards) {
+  // La une s'ouvre sur le premier deal illustré, puis deux autres rubriques.
+  const lead = cards.find(c => c.image && c.topic === "Deals") || cards[0];
+  const rest = cards.filter(c => c !== lead);
+  const second = rest.find(c => c.topic === "Macro" && c.image) || rest.find(c => c.image) || rest[0];
+  const third = rest.find(c => c !== second && (c.image || c.amount)) || rest.find(c => c !== second);
+  const small = c => c && el("button", {onclick: () => goTo(c)},
+    el("span", {class:"line"}, el("b", null, c.topic), el("span", null, day(c.date, "short"))), visual(c), el("h3", null, c.title));
+  return el("section", {class:"page cover", style:"border:0"},
+    el("h1", {class:"mast"}, "MWSJ"),
+    el("button", {class:"lead", onclick: () => goTo(lead)},
+      el("span", {class:"line"}, el("b", null, lead.topic), el("span", null, new Date().toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long", year:"numeric"}))),
+      visual(lead), el("h2", null, lead.title)),
+    el("div", {class:"duo"}, small(second), small(third)));
+}
+
+function story(a) {
+  const page = el("article", {class:"page story"});
+  const credit = a.credit ? el("div", {class:"credit"}, "Photo : " + a.credit) : null;
+  const pic = visual(a, hasSum => { if (credit) credit.remove(); page.classList.toggle("bare", !hasSum); });
+  if (!pic) page.classList.add("bare");
+  if (a.title.length > 85) page.classList.add("lengthy");
+  const others = a.others || [];
+  const heart = el("button", {"aria-label":"J'aime", "aria-pressed":String(a.link in store.likes), onclick: () => like(a, heart)}, icon(HEART, 25));
+  const mark = el("button", {"aria-label":"Ranger dans un dossier", "aria-pressed":String(filed(a)), onclick: () => chooseFolder(a, mark)}, icon(MARK, 24));
+  page.append(
+    el("div", {class:"line"}, el("b", null, a.topic), el("span", null, `${a.source}, ${when(a.date).toLowerCase()}`)),
+    ...[pic, a.image && credit].filter(Boolean),
+    el("div", {class:"copy"}, el("h2", null, a.title), a.summary && el("p", null, a.summary)),
+    ...(a.cours && a.cours[0] ? [el("button", {class:"note", onclick: () => showFiche(a)}, el("small", null, "Rappel de cours"), el("b", null, a.cours[0].titre), el("span", null, a.cours[0].repere))] : []),
+    ...(others.length ? [el("button", {class:"also", onclick: () => showFiche(a)}, el("span", null, el("b", null, others.length > 1 ? `${others.length} autres articles` : "1 autre article"), " sur le sujet"), el("span", null, [...new Set(others.map(o => o.source))].filter(s => s !== a.source).slice(0, 2).join(", ")))] : []),
+    el("div", {class:"acts"}, heart, mark,
+      el("button", {class:"word", onclick: () => showFiche(a)}, "Fiche"),
+      el("a", {class:"read", href:a.link, target:"_blank", rel:"noopener noreferrer"}, "Lire sur " + the(a.source), arrow())));
+  // Double tape pour aimer, comme sur TikTok.
+  let last = 0;
+  page.addEventListener("click", e => {
+    if (e.target.closest("button,a")) return;
+    const now = Date.now();
+    if (now - last < 320) {
+      if (!(a.link in store.likes)) like(a, heart);
+      const pop = el("div", {class:"pop"}, icon(HEART, 110)); page.append(pop); setTimeout(() => pop.remove(), 750);
+      last = 0;
+    } else last = now;
+  });
+  page.dataset.link = a.link;
+  return page;
+}
+
+function closing(isDaily) {
+  const links = isDaily
+    ? TOPICS.map(t => [t, edition.cards.filter(c => c.topic === t).length]).filter(([, n]) => n)
+        .map(([t, n]) => el("button", {class:"link", onclick: () => openTopic(t)}, t, el("small", null, plural(n, "article"))))
+    : [el("button", {class:"link", onclick: openDaily}, "Revenir à la revue du jour")];
+  return el("section", {class:"page end", style:"border:0"},
+    el("h2", null, isDaily ? "Tu es à jour." : "Fin de la liste."),
+    isDaily && el("p", null, "Pour creuser, chaque rubrique contient d'autres articles récents."), el("div", null, links));
+}
+
+function message(title, text, label, action) {
+  view = null; progress();
+  feed.replaceChildren(el("section", {class:"page end", style:"border:0"}, el("h2", null, title), el("p", null, text),
+    label && el("div", null, el("button", {class:"link", onclick:action}, label))));
+}
+
+/* ---------- Navigation ---------- */
+function show(title, cards, daily = false) {
+  view = {title, cards, daily};
+  feed.replaceChildren(...(daily ? [cover(cards)] : []), ...cards.map(story), closing(daily));
+  jump(0);
+}
+function jump(top) { feed.style.scrollBehavior = "auto"; feed.scrollTop = top; feed.style.scrollBehavior = ""; progress(); }
+function goTo(card) {
+  const page = [...feed.children].find(p => p.dataset.link === card.link);
+  if (page) feed.scrollTo({top:page.offsetTop - feed.offsetTop, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
+}
+function openDaily() {
+  closeAll();
+  const by = new Map(edition.cards.map(c => [c.link, c]));
+  const cards = edition.daily.map(l => by.get(l)).filter(Boolean);
+  if (!cards.length) return message("Aucun article reçu.", "Les journaux n'ont pas répondu. Réessaie dans quelques minutes.", "Réessayer", load);
+  show("Revue du jour", cards, true);
+}
+function openTopic(topic) { closeAll(); show(topic, edition.cards.filter(c => c.topic === topic)); }
+function progress() {
+  const index = Math.round(feed.scrollTop / feed.clientHeight), total = view ? view.cards.length + (view.daily ? 0 : -1) : 0;
+  $("app").style.setProperty("--read", total > 0 ? Math.min(1, index / total) : 0);
+  $("app").classList.toggle("scrolled", !(view && view.daily && index === 0));
+}
+feed.addEventListener("scroll", progress, {passive:true});
+document.addEventListener("keydown", e => {
+  if (sheet.open || full.open || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+  e.preventDefault(); feed.scrollBy({top:(e.key === "ArrowDown" ? 1 : -1) * feed.clientHeight, behavior:"smooth"});
+});
+
+/* ---------- Panneaux ---------- */
+function closeAll() { sheet.close(); full.close(); }
+function panel(dialog, title, ...content) {
+  const wasOpen = dialog.open;
+  dialog.replaceChildren(el("div", {class:"top"}, title, el("button", {"aria-label":"Fermer", onclick: () => dialog.close()}, icon("M5 5l14 14M19 5 5 19", 22))), ...content.flat().filter(Boolean));
+  if (!wasOpen) { dialog.showModal(); dialog.scrollTop = 0; }
+}
+sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
+
+function like(a, button) {
+  if (a.link in store.likes) delete store.likes[a.link]; else store.likes[a.link] = a;
+  save(); button.setAttribute("aria-pressed", String(a.link in store.likes));
+}
+const filed = a => Object.values(store.folders).some(f => a.link in f);
+function chooseFolder(a, button) {
+  const toggle = name => {
+    const f = store.folders[name], had = a.link in f;
+    if (had) delete f[a.link]; else f[a.link] = a;
+    save(); button.setAttribute("aria-pressed", String(filed(a)));
+    sheet.close(); toast(had ? `Retiré de « ${name} »` : `Rangé dans « ${name} »`);
+  };
+  panel(sheet, "Ranger dans un dossier",
+    Object.keys(store.folders).map(name => el("button", {class:"big", "aria-current":String(a.link in store.folders[name]), onclick: () => toggle(name)},
+      name, el("small", null, a.link in store.folders[name] ? "Retirer" : String(Object.keys(store.folders[name]).length)))),
+    folderForm("Ranger", toggle));
+}
+function folderForm(label, done) {
+  const input = el("input", {placeholder:"Nouveau dossier", "aria-label":"Nom du nouveau dossier", maxlength:"30", enterkeyhint:"done"});
+  return el("form", {onsubmit: e => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name) return input.focus();
+    if (name === LIKED || Object.hasOwn(store.folders, name)) return toastIn(input, "Ce nom existe déjà");
+    store.folders[name] = {}; save(); done(name);
+  }}, input, el("button", null, label));
+}
+function toastIn(input, text) { input.value = ""; input.placeholder = text; }
+
+function openList(name) {
+  const cards = Object.values(name === LIKED ? store.likes : store.folders[name]).sort((a, b) => b.date - a.date);
+  closeAll();
+  if (cards.length) return show(name, cards);
+  message(name, name === LIKED ? "Touche deux fois une info pour l'aimer : elle arrivera ici." : "Ce dossier est vide. Le signet sous chaque info permet de la ranger ici.", "Revenir à la revue du jour", openDaily);
+}
+function savedRows() {
+  const row = (name, n) => el("button", {class:"big", onclick: () => openList(name)}, name, el("small", null, String(n)));
+  return [row(LIKED, Object.keys(store.likes).length), ...Object.keys(store.folders).map(n => row(n, Object.keys(store.folders[n]).length))];
+}
+function showSaved() {
+  const names = Object.keys(store.folders);
+  panel(full, "Mes articles", savedRows(), folderForm("Créer", showSaved),
+    names.length > 0 && el("div", {class:"group", style:"margin-top:28px"}, el("button", {class:"link", style:"border:0;color:var(--quiet)", onclick:removeFolder}, "Supprimer un dossier")));
+}
+function removeFolder() {
+  panel(full, "Supprimer un dossier", Object.keys(store.folders).map(name => {
+    const n = Object.keys(store.folders[name]).length;
+    const button = el("button", {class:"big", onclick: () => {
+      if (n && !button.dataset.sure) { button.dataset.sure = "1"; button.lastChild.textContent = `Supprimer avec ${plural(n, "article")} ?`; button.style.color = "var(--red)"; return; }
+      delete store.folders[name]; save(); showSaved();
+    }}, name, el("small", null, String(n)));
+    return button;
+  }), el("div", {class:"group"}, el("button", {class:"link", style:"border:0", onclick:showSaved}, "Annuler")));
+}
+function showMenu() {
+  if (!edition) return;
+  const row = (name, n, action) => el("button", {class:"big", "aria-current":String(!!view && view.title === name), onclick:action}, name, el("small", null, String(n)));
+  panel(full, "Mis à jour à " + new Date(edition.time * 1000).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}),
+    row("Revue du jour", edition.daily.length, openDaily),
+    TOPICS.map(t => [t, edition.cards.filter(c => c.topic === t).length]).filter(([, n]) => n).map(([t, n]) => row(t, n, () => openTopic(t))),
+    el("div", {class:"group"}, el("h3", null, "Mes articles"), savedRows()),
+    el("div", {class:"group"}, el("button", {class:"link", style:"border:0", onclick: () => { closeAll(); load(true); }}, "Actualiser les articles")));
+}
+const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function showSearch() {
+  if (!edition) return;
+  const pool = new Map(edition.cards.map(c => [c.link, c]));
+  for (const list of [store.likes, ...Object.values(store.folders)]) for (const a of Object.values(list)) if (!pool.has(a.link)) pool.set(a.link, a);
+  const results = el("div", {style:"margin-top:14px"});
+  const input = el("input", {type:"search", placeholder:"Entreprise, fonds, secteur…", "aria-label":"Rechercher", enterkeyhint:"search", oninput: () => {
+    const words = plain(input.value).split(/\s+/).filter(Boolean);
+    const hits = words.length ? [...pool.values()].filter(c => { const t = plain([c.title, c.summary, c.source, c.topic, ...(c.others || []).map(o => o.title)].join(" ")); return words.every(w => t.includes(w)); }) : [];
+    results.replaceChildren(...hits.map((c, i) => el("button", {class:"hit", onclick: () => { closeAll(); show(input.value.trim(), hits); jump(i * feed.clientHeight); }},
+      el("small", null, `${c.source}, ${when(c.date).toLowerCase()}`), el("span", null, c.title))));
+    if (words.length && !hits.length) results.append(el("p", {style:"color:var(--text);line-height:1.5"}, "Aucun article récent ni enregistré ne contient ces mots."));
+  }});
+  panel(full, "Rechercher", el("form", {onsubmit: e => { e.preventDefault(); input.blur(); }, style:"margin-top:0"}, input), results);
+  input.focus();
+}
+
+/* ---------- Fiche ---------- */
+function showFiche(a) {
+  const others = a.others || [], course = a.cours || [], main = course[0];
+  const timeline = others.length && el("section", {class:"time"}, el("h3", null, a.topic === "Macro" ? "Sur le même sujet" : "L'histoire du deal"),
+    [a, ...others].sort((x, y) => y.date - x.date).map(o => el("a", {href:o.link, target:"_blank", rel:"noopener noreferrer"},
+      el("time", null, day(o.date, "short")), el("span", null, o.title, el("small", null, o.source)))));
+  const ai = el("div");
+  if (edition && edition.ai) ai.append(el("section", null, el("button", {class:"link", style:"border:0", onclick: () => askAI(a, ai)}, el("b", null, "Rédiger la fiche du deal avec l'IA"), arrow())));
+  panel(sheet, "Fiche", el("h2", null, a.title), ai,
+    main && el("section", null, el("h4", null, "Rappel de cours"), el("h3", null, main.titre), el("p", null, main.rappel), el("p", {class:"rule-of"}, main.repere)),
+    main && el("section", null, el("h4", null, "L'œil TS"), el("h3", null, "Ce qu'il faudrait vérifier"), el("ul", null, main.ts.map(t => el("li", null, t)))),
+    timeline,
+    course.slice(1).map(c => el("section", null, el("h4", null, "Autre notion présente"), el("h3", null, c.titre), el("p", null, c.rappel), el("p", {class:"rule-of"}, c.repere))),
+    !main && !others.length && el("section", null, el("p", null, "Pas de rappel de cours pour cet article : aucune notion de M&A ou de macro n'y a été repérée.")),
+    el("a", {class:"link", href:a.link, target:"_blank", rel:"noopener noreferrer"}, el("b", null, "Lire sur " + the(a.source)), arrow()));
+}
+async function askAI(a, box) {
+  box.replaceChildren(el("section", null, el("p", {role:"status"}, "Rédaction en cours, environ dix secondes…")));
+  let f;
+  try {
+    const r = await fetch("/api/fiche", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({link:a.link})});
+    f = await r.json();
+  } catch { f = {error:"Le Mac ne répond pas. Vérifie que MWSJ y est lancé."}; }
+  if (f.error) return box.replaceChildren(el("section", null, el("p", null, f.error)));
+  const rows = [["Acquéreur", f.acquereur], ["Cible", f.cible], ["Montant", f.montant], ["Secteur", f.secteur], ["Type", f.type_operation]];
+  box.replaceChildren(el("section", null, el("h4", null, "Rédigé par l'IA à partir du titre et du résumé"), el("p", null, f.resume)),
+    ...(f.est_un_deal ? [el("section", null, el("dl", null, rows.map(([k, v]) => [el("dt", null, k), el("dd", null, v)])))] : []),
+    el("section", null, el("h3", null, "La logique"), el("p", null, f.logique)),
+    el("section", null, el("h3", null, f.notion), el("p", null, f.rappel)),
+    ...(f.oeil_ts.length ? [el("section", null, el("h3", null, "Points TS propres à ce deal"), el("ul", null, f.oeil_ts.map(t => el("li", null, t))))] : []));
+}
+
+/* ---------- Chargement ---------- */
+async function load(asked) {
+  if (!edition) message("MWSJ", "Je rassemble les articles du jour…");
+  try {
+    const r = await fetch("news.json", {cache:"no-cache"});
+    if (!r.ok) throw new Error(r.status);
+    const fresh = await r.json();
+    if (!fresh.daily.length && edition) throw new Error("vide");
+    // On ne change pas les cartes sous les doigts de quelqu'un qui lit déjà.
+    const reading = view && !(view.daily && feed.scrollTop < 10);
+    edition = fresh; write("mwsj-edition", fresh);
+    if (asked === true || !reading) { if (!sheet.open && !full.open) openDaily(); }
+    if (asked === true) toast("Articles à jour");
+  } catch {
+    if (edition) toast("Hors ligne : dernière revue du " + day(edition.time));
+    else message("Connexion impossible.", ONLINE ? "Vérifie ta connexion, puis réessaie." : "Vérifie que MWSJ est lancé sur le Mac et que le téléphone est sur le même Wi-Fi.", "Réessayer", load);
+  }
+}
+$("menuButton").onclick = showMenu; $("searchButton").onclick = showSearch; $("savedButton").onclick = showSaved;
+$("home").onclick = () => edition && openDaily();
+addEventListener("resize", progress);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && edition && Date.now() / 1000 - edition.time > 1800) load(); });
+if (edition) openDaily();
+load();
+// En ligne, l'appli reste ouvrable sans réseau (tunnels du métro).
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
